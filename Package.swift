@@ -1,6 +1,5 @@
 // swift-tools-version: 6.4
 
-import Foundation
 import PackageDescription
 
 let package = Package(
@@ -31,6 +30,12 @@ let package = Package(
       name: "IdentifiedCollections",
       description: "Derive Shared elements from Shared collections using IdentifiedCollections"
     ),
+        .default(
+            enabledTraits: [
+                "CustomDump",
+                "IdentifiedCollections",
+            ]
+        ),
   ],
   dependencies: [
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
@@ -108,20 +113,6 @@ let package = Package(
     ),
   ],
   swiftLanguageModes: [.v6]
-)
-
-let enableAllTraits = ProcessInfo.processInfo.environment["SPI_GENERATE_DOCS"] != nil
-package.traits.insert(
-  .default(
-    enabledTraits: Set(
-      enableAllTraits
-        ? package.traits.map(\.name)
-        : [
-          "CustomDump",
-          "IdentifiedCollections",
-        ]
-    )
-  )
 )
 
 for target in package.targets {
