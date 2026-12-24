@@ -1,9 +1,6 @@
 import Foundation
 import IssueReporting
 
-typealias Outcome<Value, Failure: Swift.Error> = () throws(Failure) -> Value?
-typealias Delivery<Value, Failure: Swift.Error> = @Sendable (Outcome<Value, Failure>) -> Void
-
 /// A mechanism to communicate with a shared key's external system, synchronously or asynchronously.
 ///
 /// A continuation is passed to ``SharedReaderKey/load(context:continuation:)`` so that state
@@ -22,16 +19,6 @@ public struct LoadContinuation<Value>: Sendable {
   public init(
     _ description: @autoclosure @escaping @Sendable () -> String = "",
     callback: @escaping @Sendable (Result<Value?, any Error>) -> Void
-    ) {
-        self.init(
-            receiving: { value in callback(Result(catching: value)) },
-            description: description
-        )
-    }
-
-    init(
-        receiving callback: @escaping Delivery<Value, any Swift.Error>,
-        description: @escaping @Sendable () -> String
   ) {
     self.box = ContinuationBox(
       callback: callback,
@@ -70,7 +57,7 @@ public struct LoadContinuation<Value>: Sendable {
   /// - Parameter result: A value to either return or throw from the
   ///   continuation.
   public func resume(with result: Result<Value?, any Error>) {
-        box.resume(with: result.get)
+    box.resume(with: result)
   }
 }
 
@@ -79,22 +66,12 @@ public struct LoadContinuation<Value>: Sendable {
 /// A subscriber is passed to ``SharedReaderKey/subscribe(context:subscriber:)`` so that updates to
 /// an external system can be shared.
 public struct SharedSubscriber<Value>: Sendable {
-    let callback: Delivery<Value, any Swift.Error>
+  let callback: @Sendable (Result<Value?, any Error>) -> Void
   let onLoading: (@Sendable (Bool) -> Void)?
 
   public init(
     callback: @escaping @Sendable (Result<Value?, any Error>) -> Void,
     onLoading: (@Sendable (Bool) -> Void)? = nil
-    ) {
-        self.init(
-            receiving: { value in callback(Result(catching: value)) },
-            onLoading: onLoading
-        )
-    }
-
-    init(
-        receiving callback: @escaping Delivery<Value, any Swift.Error>,
-        onLoading: (@Sendable (Bool) -> Void)?
   ) {
     self.callback = callback
     self.onLoading = onLoading
@@ -134,7 +111,7 @@ public struct SharedSubscriber<Value>: Sendable {
   ///
   /// - Parameter result: A result of an updated value or error.
   public func yield(with result: Result<Value?, any Error>) {
-        callback(result.get)
+    callback(result)
   }
 }
 
@@ -198,7 +175,7 @@ public struct SaveContinuation: Sendable {
     callback: @escaping @Sendable (Result<Never?, any Error>) -> Void
   ) {
     self.box = ContinuationBox(
-            callback: { value in callback(Result(catching: value)) },
+      callback: callback,
       description: {
         let description = description()
         return description.isEmpty ? "A shared key" : "'\(description)'"
@@ -226,17 +203,17 @@ public struct SaveContinuation: Sendable {
   /// - Parameter result: A value to either return or throw from the
   ///   continuation.
   public func resume(with result: Result<Void, any Error>) {
-        box.resume(with: result.map { nil }.get)
+    box.resume(with: result.map { nil })
   }
 }
 
 private final class ContinuationBox<Value>: Sendable {
-    private let callback: Mutex<(Delivery<Value, any Swift.Error>)?>
+  private let callback: Mutex<(@Sendable (Result<Value?, any Error>) -> Void)?>
   private let description: @Sendable () -> String
 
   init(
-        callback: @escaping Delivery<Value, any Swift.Error>,
-        description: @escaping @Sendable () -> String
+    callback: @escaping @Sendable (Result<Value?, any Error>) -> Void,
+    description: @escaping @Sendable () -> String
   ) {
     self.callback = Mutex(callback)
     self.description = description
@@ -250,11 +227,11 @@ private final class ContinuationBox<Value>: Sendable {
         invoked. This will cause tasks waiting on it to resume immediately.
         """
       )
-            callback { nil }
+      callback(.success(nil))
     }
   }
 
-    func resume(with value: Outcome<Value, any Swift.Error>) {
+  func resume(with result: Result<Value?, any Error>) {
     let callback = callback.withLock { callback in
       defer { callback = nil }
       return callback
@@ -267,6 +244,6 @@ private final class ContinuationBox<Value>: Sendable {
       )
       return
     }
-        callback(value)
+    callback(result)
   }
 }

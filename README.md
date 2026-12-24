@@ -1,20 +1,4 @@
-# pointfreeco-swift-sharing
-
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
-
-A fork of `pointfreeco/swift-sharing`. Not affiliated with `pointfreeco`.
-
-In preparation: a fork that will give the same API over rule.codes' packages. So far its lock is rule.codes' [lock](https://github.com/rule-codes/lock); the rest of the code is the original's.
-
-## What differs from Point-Free's package
-
-The package needs iOS, macOS, tvOS, watchOS or visionOS 27, as rule.codes' packages do, and has one manifest, for Swift 6.4.
-
-## License
-
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The original's code and the documentation below are Point-Free's, under the MIT licence in `LICENSE-MIT`.
-
-## Point-Free's README
+# Sharing
 
 Instantly share state among your app's features and external persistence layers, including user
 defaults, the file system, and more.
@@ -282,4 +266,4 @@ If you'd like to contribute a library, please [open a PR][library-pr] with a lin
 
 ## License
 
-This library is released under the MIT license. See [LICENSE-MIT](LICENSE-MIT) for details.
+This library is released under the MIT license. See [LICENSE](LICENSE) for details.

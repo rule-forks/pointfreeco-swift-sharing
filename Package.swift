@@ -1,15 +1,15 @@
 // swift-tools-version: 6.4
 
+import Foundation
 import PackageDescription
 
 let package = Package(
   name: "swift-sharing",
   platforms: [
-        .iOS(.v27),
-        .macOS(.v27),
-        .tvOS(.v27),
-        .watchOS(.v27),
-        .visionOS(.v27),
+    .iOS(.v15),
+    .macOS(.v12),
+    .tvOS(.v15),
+    .watchOS(.v9),
   ],
   products: [
     .library(
@@ -30,15 +30,8 @@ let package = Package(
       name: "IdentifiedCollections",
       description: "Derive Shared elements from Shared collections using IdentifiedCollections"
     ),
-        .default(
-            enabledTraits: [
-                "CustomDump",
-                "IdentifiedCollections",
-            ]
-        ),
   ],
   dependencies: [
-        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
     .package(url: "https://github.com/pointfreeco/combine-schedulers", from: "1.0.0"),
     .package(url: "https://github.com/pointfreeco/swift-case-paths", from: "1.10.0"),
     .package(url: "https://github.com/pointfreeco/swift-concurrency-extras", from: "1.3.0"),
@@ -79,7 +72,6 @@ let package = Package(
           )
         ),
         .product(name: "IssueReporting", package: "swift-issue-reporting"),
-                .product(name: "Lock", package: "lock"),
         .product(name: "PerceptionCore", package: "swift-perception"),
       ],
       resources: [
@@ -113,6 +105,20 @@ let package = Package(
     ),
   ],
   swiftLanguageModes: [.v6]
+)
+
+let enableAllTraits = ProcessInfo.processInfo.environment["SPI_GENERATE_DOCS"] != nil
+package.traits.insert(
+  .default(
+    enabledTraits: Set(
+      enableAllTraits
+        ? package.traits.map(\.name)
+        : [
+          "CustomDump",
+          "IdentifiedCollections",
+        ]
+    )
+  )
 )
 
 for target in package.targets {

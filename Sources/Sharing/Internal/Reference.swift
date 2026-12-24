@@ -202,10 +202,10 @@ final class _PersistentReference<Key: SharedReaderKey>:
   init(key: Key, value initialValue: Key.Value, skipInitialLoad: Bool) {
     self.key = key
     self.value = initialValue
-        let callback: Delivery<Value, any Swift.Error> = { [weak self] value in
+    let callback: @Sendable (Result<Value?, any Error>) -> Void = { [weak self] result in
       guard let self else { return }
       isLoading = false
-            switch Result(catching: value) {
+      switch result {
       case .failure(let error):
         loadError = error
       case .success(let newValue):
@@ -217,7 +217,7 @@ final class _PersistentReference<Key: SharedReaderKey>:
       isLoading = true
       key.load(
         context: .initialValue(initialValue),
-                continuation: LoadContinuation(receiving: callback, description: { "\(key)" })
+        continuation: LoadContinuation("\(key)", callback: callback)
       )
     }
     let context: LoadContext<Key.Value> =
@@ -227,7 +227,7 @@ final class _PersistentReference<Key: SharedReaderKey>:
     self.subscription = key.subscribe(
       context: context,
       subscriber: SharedSubscriber(
-                receiving: callback,
+        callback: callback,
         onLoading: { [weak self] in self?.isLoading = $0 }
       )
     )
