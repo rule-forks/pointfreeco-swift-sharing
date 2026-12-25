@@ -37,6 +37,10 @@ swift package config set-mirror --original https://github.com/pointfreeco/swift-
 
 On Apple platforms a mirror helps only where the package that takes the original declares version 27 too: SwiftPM refuses a package that depends on one with a higher minimum version than its own. Most libraries declare a lower one, and such a library needs a fork of its own before it can stand beside this one there. Linux has no such limit.
 
+The same holds for each other package of Point-Free that a dependency still takes from its own address, such as `https://github.com/pointfreeco/swift-dependencies`: it needs the mirror to its fork too.
+
+Two scratch packages on Linux with Swift 6.4.4 proved the dependency, product and mirror lines on 25 December 2026: one with this fork in the place of the original, and one beside another package that still takes the original's address. Both build and print what the original prints.
+
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4, and Linux or macOS, iOS, tvOS, watchOS or visionOS 27. As in Point-Free's package, `appStorage` and `fileStorage` exist on Apple's platforms only. The traits are Point-Free's: `CustomDump` and `IdentifiedCollections`, on by default, and `CasePaths`, off by default.
 
 No rule.codes package depends on this one.
