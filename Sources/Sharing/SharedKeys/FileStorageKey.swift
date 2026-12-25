@@ -211,6 +211,7 @@
     public func save(_ value: Value, context: SaveContext, continuation: SaveContinuation) {
       do {
         let workItem: DispatchWorkItem? = try state.withValue { state in
+          let data = try encode(value)
           switch context {
           case .didSet:
             guard state.workItem == nil
@@ -219,7 +220,7 @@
               state.continuations.append(continuation)
               return nil
             }
-            try save(data: encode(value), url: url, modificationDates: &state.modificationDates)
+            try save(data: data, url: url, modificationDates: &state.modificationDates)
             continuation.resume()
             let workItem = DispatchWorkItem { [weak self] in
               guard let self else { return }
@@ -228,11 +229,13 @@
                   state.value = nil
                   state.workItem = nil
                 }
-                guard let value = state.value
+                guard
+                  let value = state.value,
+                  let data = try? self.encode(value)
                 else { return }
                 let result = Result {
                   try self.save(
-                    data: self.encode(value),
+                    data: data,
                     url: self.url,
                     modificationDates: &state.modificationDates
                   )
@@ -247,7 +250,6 @@
             return workItem
 
           case .userInitiated:
-            let data = try encode(value)
             state.cancelWorkItem()
             try storage.save(data, url)
             continuation.resume()
