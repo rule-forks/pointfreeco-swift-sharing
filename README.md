@@ -6,7 +6,7 @@ A fork of `pointfreeco/swift-sharing`. Not affiliated with `pointfreeco`.
 
 The API of Point-Free's [swift-sharing](https://github.com/pointfreeco/swift-sharing) 2.10.1, over the forks of the Point-Free packages it takes and rule.codes' [lock](https://github.com/rule-codes/lock).
 
-Most of the code here is still Point-Free's, unchanged. What rule.codes gives today is the lock, and what stands beneath this package: the dependency values, the observation, the schedulers and the issue reporter are the forks in [rule-forks](https://github.com/rule-forks), each over rule.codes' own packages. Use this package when your code, or a library you take, is written against Point-Free's names and the rest of your build takes those forks. New code uses rule.codes' [shared](https://github.com/rule-codes/shared).
+Most of the code here is still Point-Free's, unchanged. What rule.codes gives today is the lock, the SwiftUI binding of a `Shared`, and what stands beneath this package: the dependency values, the observation, the schedulers and the issue reporter are the forks in [rule-forks](https://github.com/rule-forks), each over rule.codes' own packages. Use this package when your code, or a library you take, is written against Point-Free's names and the rest of your build takes those forks. New code uses rule.codes' [shared](https://github.com/rule-codes/shared).
 
 Code that is written against Point-Free's library builds against this one when its manifest changes the lines below. The module is still `Sharing`.
 
@@ -43,6 +43,8 @@ Two scratch packages on Linux with Swift 6.4.4 proved the dependency, product an
 
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It needs Swift 6.4, and Linux or macOS, iOS, tvOS, watchOS or visionOS 27. As in Point-Free's package, `appStorage` and `fileStorage` exist on Apple's platforms only. The traits are Point-Free's: `CustomDump` and `IdentifiedCollections`, on by default, and `CasePaths`, off by default.
 
+The SwiftUI binding is written again because Point-Free's uses `Perception.Bindable`, which the compiler refuses from version 27 on. `Binding($shared)` has the same name and type.
+
 No rule.codes package depends on this one.
 
 ## What is kept from pointfreeco/swift-sharing
@@ -51,7 +53,6 @@ Each part goes once a package of rule.codes gives what it gives. Until then it i
 
 - `Sources/Sharing/Shared.swift`: the property wrapper `Shared`, whose value need not be `Sendable`, as rule.codes' shared asks.
 - `Sources/Sharing/SharedReader.swift`: the property wrapper `SharedReader`, for the same reason.
-- `Sources/Sharing/SharedBinding.swift`: the SwiftUI binding of a `Shared`, which stands on Point-Free's type.
 - `Sources/Sharing/SharedPublisher.swift`: the Combine publisher of a `Shared`, which stands on Point-Free's type.
 - `Sources/Sharing/SwiftUIStateSharing.swift`: the SwiftUI state that holds a `Shared`, which stands on Point-Free's type.
 - `Sources/Sharing/SharedKey.swift`: the protocol a key that saves conforms to, which users write their own keys against.
