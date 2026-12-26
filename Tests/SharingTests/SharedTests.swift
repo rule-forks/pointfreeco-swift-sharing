@@ -226,6 +226,7 @@ import Testing
       #expect(SharedReader($count).description == "SharedReader<Int>(value: 0)")
     }
 
+    #if canImport(AppKit) || canImport(UIKit) || canImport(WatchKit)
     @Test func appStorageDescription() {
       @Shared(.appStorage("count")) var count = 0
 
@@ -272,6 +273,7 @@ import Testing
 
       #expect($count.description == #"Shared<Int>(.fileStorage(file:///))"#)
     }
+    #endif
 
     @Test func inMemory() {
       @Shared(.inMemory("count")) var count = 0

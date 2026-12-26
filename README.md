@@ -45,7 +45,13 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 
 The SwiftUI binding is written again because Point-Free's uses `Perception.Bindable`, which the compiler refuses from version 27 on. `Binding($shared)` has the same name and type.
 
+Four of Point-Free's test files do not compile on Linux in Point-Free's package either, because they use Combine, `appStorage` or `fileStorage`. Here those parts stand behind `#if canImport`, so that the rest of three of the files is compiled and tested on Linux; the fourth, `IsLoadingTests.swift`, runs on Apple's platforms only. No expectation is changed.
+
 No rule.codes package depends on this one.
+
+## What differs from Point-Free's package
+
+- test `SharingTests.SharedTests.Persistence.lockingOrderWithDependencies()`: two tasks run in it. One reads a dependency whose default takes half a second to make and then adds one to a shared value; the other reads that shared value meanwhile and expects the addition. Point-Free's dependency library holds one lock while it makes any default, so the second task waits for the first. The fork [pointfreeco-swift-dependencies](https://github.com/rule-forks/pointfreeco-swift-dependencies) holds no lock while it makes a default, so the second task goes on at once and reads the value before the addition. With the lock, a default that waits for a thread that itself reads a dependency waits forever; without it, it does not.
 
 ## What is kept from pointfreeco/swift-sharing
 

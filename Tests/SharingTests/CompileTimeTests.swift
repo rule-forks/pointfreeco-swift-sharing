@@ -26,6 +26,7 @@ private struct Item: Identifiable {
   }
 #endif
 
+#if canImport(AppKit) || canImport(UIKit) || canImport(WatchKit)
 func testSharedReaderInitializerOverload() async throws {
   _ = SharedReader(wrappedValue: 42, .count)
 }
@@ -40,6 +41,7 @@ func testSharedReaderKeyWithDefault() {
   var count1
   @Shared(.count) var count2
 }
+#endif
 
 extension SharedKey where Self == InMemoryKey<Int> {
   fileprivate static var count: Self {
@@ -47,8 +49,10 @@ extension SharedKey where Self == InMemoryKey<Int> {
   }
 }
 
+#if canImport(AppKit) || canImport(UIKit) || canImport(WatchKit)
 extension SharedReaderKey where Self == AppStorageKey<Int?>.Default {
   static var count: Self {
     Self[.appStorage("count"), default: nil]
   }
 }
+#endif

@@ -1,3 +1,4 @@
+#if canImport(Combine)
 import Combine
 import CombineSchedulers
 import Dispatch
@@ -124,3 +125,4 @@ private struct Key: SharedReaderKey {
     SharedSubscription {}
   }
 }
+#endif

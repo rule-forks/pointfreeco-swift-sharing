@@ -1,5 +1,7 @@
 #if CustomDump
+  #if canImport(Combine)
   import Combine
+  #endif
   import CustomDump
   import PerceptionCore
   @_spi(SharedChangeTracking) import Sharing
@@ -80,6 +82,7 @@
       }
     }
 
+    #if canImport(Combine)
     @Test func assertedChanges() {
       @Shared(value: 0) var count
 
@@ -103,6 +106,7 @@
         #expect(counts.withLock(\.self) == [0, 1])
       }
     }
+    #endif
 
     @Test func unassertedChanges() {
       @Shared(value: 0) var count
