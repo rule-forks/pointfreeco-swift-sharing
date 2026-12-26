@@ -65,10 +65,10 @@ Each part goes once a package of rule.codes gives what it gives. Until then it i
 - `Sources/Sharing/SharedReaderKey.swift`: the protocol a key that loads conforms to, which users write their own keys against.
 - `Sources/Sharing/SharedContinuations.swift`: the continuations and the subscriber that those two protocols hand to a key.
 - `Sources/Sharing/SharedKeys/DefaultKey.swift`: a key with a default value, which wraps a key of Point-Free's protocol.
-- `Sources/Sharing/SharedKeys/InMemoryKey.swift`: values held in memory by name, over Point-Free's references.
-- `Sources/Sharing/SharedKeys/AppStorageKey.swift`: values in a `UserDefaults` instance, with a change read on the next line; rule.codes' preferences takes the name of a suite and tells of a change later.
-- `Sources/Sharing/SharedKeys/FileStorageKey.swift`: values in a file, whose replaceable storage and dispatch work items show in its interface; rule.codes' file-system has no such interface.
-- `Sources/Sharing/Internal/Reference.swift`: the reference that holds a value, tells observers before a change and saves on each change; rule.codes' shared tells them after it and joins saves.
+- `Sources/Sharing/SharedKeys/InMemoryKey.swift`: values held in memory by name. The table is a dictionary under rule.codes' lock; what is left of Point-Free's is the shape of a key.
+- `Sources/Sharing/SharedKeys/AppStorageKey.swift`: values in the `UserDefaults` instance that the caller hands over, read as `UserDefaults` casts them, with a change read on the next line. rule.codes' [preference](https://github.com/rule-codes/preference) opens a suite by its name, stores each value in a form of its own and tells of a change through an asynchronous stream.
+- `Sources/Sharing/SharedKeys/FileStorageKey.swift`: values in a file, saved at once and then at most once a second. Its reading and writing of files will go to rule.codes' file-system once that gives a new file the permissions Foundation gives it and says which system error a write met. The rest stays: the replaceable storage and its dispatch work items show in the interface, and it tells of a write, a move and a delete apart, on the main queue.
+- `Sources/Sharing/Internal/Reference.swift`: the reference that holds a value and tells observers. It tells them on the main queue, saves on each change, holds values that are not `Sendable`, and on Apple's platforms lets a change read the value it is changing. rule.codes' shared tells them on the thread of the change, joins saves, asks for `Sendable` values, and hangs on such a read.
 - `Sources/Sharing/Internal/PersistentReferences.swift`: the table of references by key, over Point-Free's references.
 - `Sources/Sharing/Internal/PassthroughRelay.swift`: the relay that tells Combine subscribers of a change, used by those references.
 - `Sources/Sharing/Internal/SharedChangeTracker.swift`: the tracking of changes for assertions in tests, over those references.
