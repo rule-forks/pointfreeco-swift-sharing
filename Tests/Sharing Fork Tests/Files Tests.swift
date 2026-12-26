@@ -29,7 +29,7 @@ import Sharing
 
     // What stands at the path before the call: each entry makes it in a folder of its own.
     enum State: CaseIterable {
-        case missing, empty, plain, folder, link, dangling, hard, executable, closed, below, orphan, long
+        case missing, empty, plain, folder, link, dangling, hard, executable, closed, below, deep, orphan, long
 
         func prepare(in folder: URL) throws -> URL {
             let files = FileManager.default
@@ -59,6 +59,10 @@ import Sharing
             case .below:
                 try old.write(to: target)
                 return target.appendingPathComponent("file")
+
+            case .deep:
+                try old.write(to: target)
+                return target.appendingPathComponent("a").appendingPathComponent("b")
 
             case .orphan: return folder.appendingPathComponent("absent").appendingPathComponent("file")
             case .long: return folder.appendingPathComponent(String(repeating: "n", count: 300))
@@ -101,8 +105,15 @@ import Sharing
         try Self.same(state, ours: { try Files.read(at: $0) }, theirs: { try Data(contentsOf: $0) })
     }
 
+    #if canImport(Darwin)
+        static let isDarwin = true
+    #else
+        static let isDarwin = false
+    #endif
+
     // A link is left out: Foundation gives the file that replaces it the link's own mode, open to everybody on Linux.
-    @Test(arguments: State.allCases.filter { $0 != .link && $0 != .dangling })
+    // So is a folder on Apple's platforms, where Foundation says that it does not exist.
+    @Test(arguments: State.allCases.filter { $0 != .link && $0 != .dangling && !(isDarwin && $0 == .folder) })
     func `writing leaves what Foundation leaves`(_ state: State) throws {
         try Self.same(
             state,
@@ -117,7 +128,36 @@ import Sharing
         )
     }
 
-    @Test(arguments: State.allCases, [true, false])
+    @Test func `writing over a folder says that it is one`() throws {
+        try Self.fails(.folder, with: .fileWriteUnknown, .EISDIR) { try Files.write(Self.data, to: $0) }
+    }
+
+    @Test func `creating a folder over a link to nothing says that something is there`() throws {
+        try Self.fails(.dangling, with: .fileWriteFileExists, .EEXIST) { try Files.create(folder: $0, intermediates: true) }
+    }
+
+    static func fails(
+        _ state: State,
+        with kind: CocoaError.Code,
+        _ cause: POSIXErrorCode,
+        _ work: (URL) throws -> Void
+    ) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try state.prepare(in: folder)
+        let before = try listing(of: folder)
+        let error = #expect(throws: CocoaError.self) { try work(url) }
+        #expect(error?.code == kind)
+        #expect((error?.userInfo[NSUnderlyingErrorKey] as? POSIXError)?.code == cause)
+        #expect(try listing(of: folder) == before)
+    }
+
+    // A link to nothing is left out on Apple's platforms, where Foundation calls it an input/output error.
+    @Test(
+        arguments: State.allCases.flatMap { state in [(state, true), (state, false)] }
+            .filter { !(isDarwin && $0 == (.dangling, true)) }
+    )
     func `creating a folder leaves what Foundation leaves`(_ state: State, _ intermediates: Bool) throws {
         try Self.same(
             state,

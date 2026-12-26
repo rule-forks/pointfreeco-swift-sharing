@@ -30,13 +30,16 @@ enum Playing {
         return "\(value.prefix(20)) \(value.utf8.count); load \(told(shared.loadError, in: folder)); save \(told(shared.saveError, in: folder))"
     }
 
-    /// The domain, the code, the path, the message and the system's error beneath it.
+    /// The domain, the code, the path, the message and the system's error beneath it, without the folder's name, which is
+    /// another one in each run.
     static func told(_ error: (any Error)?, in folder: String) -> String {
         guard let error else { return "-" }
         guard let error = error as? CocoaError else { return "\(type(of: error))" }
         let cause = (error.userInfo[NSUnderlyingErrorKey] as? any Error).map { "\(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "-"
         let path = error.userInfo[NSFilePathErrorKey] as? String ?? "-"
-        return "\(error.code.rawValue) \(path) \(error.localizedDescription) \(cause)".replacingOccurrences(of: folder, with: "")
+        return "\(error.code.rawValue) \(path) \(error.localizedDescription) \(cause)"
+            .replacingOccurrences(of: folder, with: "")
+            .replacingOccurrences(of: URL(fileURLWithPath: folder).lastPathComponent, with: "folder")
     }
 }
 
@@ -139,6 +142,9 @@ enum Playing {
             case .orphan: return folder.appendingPathComponent("a").appendingPathComponent("b").appendingPathComponent("file")
             case .below:
                 try data.write(to: target)
+                return target.appendingPathComponent("file")
+            case .astray:
+                try files.createSymbolicLink(at: target, withDestinationURL: other)
                 return target.appendingPathComponent("file")
             case .closed:
                 try data.write(to: target)

@@ -55,7 +55,11 @@ No rule.codes package depends on this one.
 
 - input `a link in the place of the file` on macOS: a save replaces a symbolic link at the file's path by a plain file, in both packages. Foundation gives that file the mode of the link itself, which its owner may execute; on Linux, where Foundation does the same, everybody may write it. Here it gets the mode of any new file.
 
-`rule codes fork input` gives both packages the same plans of what stands at a path and what a program then does with a shared value kept there, made from a seed by `Tests/Same Input`, and finds this difference and no other. The key's first save writes the bytes to disk before the file takes its name, as Foundation does.
+- input `a folder in the place of the file` on macOS: a save to a path where a folder stands fails in both packages and leaves the folder. Foundation's error on macOS says that the file does not exist (`ENOENT`). Here the error says that a folder is there (`EISDIR`), as Foundation's does on Linux.
+
+- input `a link to nothing in the place of the folder` on macOS: where the file's folder is a symbolic link that points to nothing, the folder cannot be made in either package. Foundation's error on macOS is an input/output error (`EIO`), though no disk failed. Here the error says that something with that name is there already (`EEXIST`), as Foundation's does on Linux.
+
+`rule codes fork input` gives both packages the same plans of what stands at a path and what a program then does with a shared value kept there, made from a seed by `Tests/Same Input`, and finds the three differences named above as an input and no other. The key's first save writes the bytes to disk before the file takes its name, as Foundation does.
 
 ## What is kept from pointfreeco/swift-sharing
 
