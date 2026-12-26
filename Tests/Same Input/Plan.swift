@@ -4,7 +4,7 @@ import Foundation
 struct Plan {
     enum Start: String, CaseIterable {
         case missing, empty, stub, text, broken, folder, link, dangling, hard, private_, executable, readOnly, unreadable
-        case orphan, below, closed, long, spaced
+        case orphan, below, astray, closed, long, spaced
     }
 
     enum Step {
@@ -57,7 +57,23 @@ extension Plan {
                 if plan.start == .link || plan.start == .dangling { plan.start = .text }
                 return plan
             }
-        )
+        ),
+        (
+            "a folder in the place of the file",
+            { plan in
+                var plan = plan
+                if plan.start == .folder { plan.start = .text }
+                return plan
+            }
+        ),
+        (
+            "a link to nothing in the place of the folder",
+            { plan in
+                var plan = plan
+                if plan.start == .astray { plan.start = .orphan }
+                return plan
+            }
+        ),
     ]
 }
 
