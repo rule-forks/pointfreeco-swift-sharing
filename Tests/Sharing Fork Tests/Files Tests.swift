@@ -29,7 +29,7 @@ import Sharing
 
     // What stands at the path before the call: each entry makes it in a folder of its own.
     enum State: CaseIterable {
-        case missing, empty, plain, folder, link, dangling, hard, executable, closed, below, orphan, long
+        case missing, empty, plain, folder, link, dangling, hard, executable, closed, below, deep, orphan, long
 
         func prepare(in folder: URL) throws -> URL {
             let files = FileManager.default
@@ -59,6 +59,10 @@ import Sharing
             case .below:
                 try old.write(to: target)
                 return target.appendingPathComponent("file")
+
+            case .deep:
+                try old.write(to: target)
+                return target.appendingPathComponent("a").appendingPathComponent("b")
 
             case .orphan: return folder.appendingPathComponent("absent").appendingPathComponent("file")
             case .long: return folder.appendingPathComponent(String(repeating: "n", count: 300))

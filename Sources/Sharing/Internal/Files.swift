@@ -66,7 +66,22 @@ extension Files {
         do throws(File.System.Create.Directory.Error) {
             try File.System.Create.Directory.create(at: path, intermediates: intermediates ? .created : .required)
         } catch {
-            throw CocoaError(writing: url, code: error.code.posix)
+            let code = error.code
+            throw CocoaError(writing: intermediates && code == .ENOTDIR ? nearest(to: url) : url, code: code.posix)
         }
+    }
+
+    private static func nearest(to url: URL) -> URL {
+        var below = url
+        var above = url.deletingLastPathComponent()
+        while above.path.count > 1, !exists(at: above) {
+            below = above
+            above.deleteLastPathComponent()
+        }
+        #if canImport(Darwin)
+            return URL(fileURLWithPath: above.path, isDirectory: false)
+        #else
+            return URL(fileURLWithPath: below.path, isDirectory: false)
+        #endif
     }
 }
