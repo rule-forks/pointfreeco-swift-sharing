@@ -33,7 +33,12 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/file", branch: "main"),
+        .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
+        .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-combine-schedulers", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-case-paths", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-concurrency-extras", branch: "main"),
@@ -42,6 +47,7 @@ let package = Package(
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-identified-collections", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-issue-reporting", branch: "main"),
         .package(url: "https://github.com/rule-forks/pointfreeco-swift-perception", branch: "main"),
+        .package(url: "https://github.com/rule-codes/time", branch: "main"),
     ],
     targets: [
         .target(
@@ -73,7 +79,13 @@ let package = Package(
                     )
                 ),
                 .product(name: "IssueReporting", package: "pointfreeco-swift-issue-reporting"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "File", package: "file"),
+                .product(name: "File System", package: "file-system"),
+                .product(name: "Kernel", package: "kernel"),
                 .product(name: "Lock", package: "lock"),
+                .product(name: "Path Foundation Integration", package: "path"),
+                .product(name: "Time Foundation Integration", package: "time"),
                 .product(name: "PerceptionCore", package: "pointfreeco-swift-perception"),
             ],
             resources: [
@@ -96,6 +108,12 @@ let package = Package(
                 .product(name: "DependenciesTestSupport", package: "pointfreeco-swift-dependencies"),
             ],
             exclude: ["Sharing.xctestplan"]
+        ),
+        .testTarget(
+            name: "Sharing Fork Tests",
+            dependencies: [
+                .target(name: "Sharing")
+            ]
         ),
         .target(
             name: "Sharing1",

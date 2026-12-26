@@ -1,0 +1,153 @@
+import Foundation
+import Testing
+
+import Sharing
+
+@Suite struct `Files Tests` {
+
+    static let data = Data("new".utf8)
+
+    struct Outcome: Equatable {
+        var given: Data?
+        var kind: Int?
+        var cause: Int?
+        var path: String?
+        var message: String?
+
+        init(in folder: URL, _ work: () throws -> Data?) {
+            switch Result(catching: work) {
+            case .success(let data): given = data
+            case .failure(let error):
+                let error = error as NSError
+                kind = error.code
+                cause = (error.userInfo[NSUnderlyingErrorKey] as? any Error).map { ($0 as NSError).code }
+                message = error.localizedDescription
+                path = (error.userInfo[NSFilePathErrorKey] as? String)?.replacingOccurrences(of: folder.path, with: "")
+            }
+        }
+    }
+
+    // What stands at the path before the call: each entry makes it in a folder of its own.
+    enum State: CaseIterable {
+        case missing, empty, plain, folder, link, dangling, hard, executable, closed, below, orphan, long
+
+        func prepare(in folder: URL) throws -> URL {
+            let files = FileManager.default
+            let target = folder.appendingPathComponent("target")
+            let other = folder.appendingPathComponent("other")
+            let old = Data("old".utf8)
+            switch self {
+            case .missing: break
+            case .empty: try Data().write(to: target)
+            case .plain: try old.write(to: target)
+            case .folder: try files.createDirectory(at: target, withIntermediateDirectories: true)
+
+            case .link:
+                try old.write(to: other)
+                try files.createSymbolicLink(at: target, withDestinationURL: other)
+
+            case .dangling: try files.createSymbolicLink(at: target, withDestinationURL: other)
+
+            case .hard:
+                try old.write(to: other)
+                try files.linkItem(at: other, to: target)
+
+            case .executable, .closed:
+                try old.write(to: target)
+                try files.setAttributes([.posixPermissions: self == .closed ? 0o600 : 0o755], ofItemAtPath: target.path)
+
+            case .below:
+                try old.write(to: target)
+                return target.appendingPathComponent("file")
+
+            case .orphan: return folder.appendingPathComponent("absent").appendingPathComponent("file")
+            case .long: return folder.appendingPathComponent(String(repeating: "n", count: 300))
+            }
+            return target
+        }
+    }
+
+    static func listing(of folder: URL) throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: folder.path).sorted().map { name in
+            let path = folder.appendingPathComponent(name).path
+            let attributes = try FileManager.default.attributesOfItem(atPath: path)
+            let isFile = attributes[.type] as? FileAttributeType == .typeRegular
+            let text = isFile ? try String(contentsOfFile: path, encoding: .utf8) : "-"
+            return "\(name) \(attributes[.type]!) \(attributes[.posixPermissions]!) \(attributes[.referenceCount]!) \(text)"
+        }
+    }
+
+    static func same(
+        _ state: State,
+        ours: @escaping (URL) throws -> Data?,
+        theirs: @escaping (URL) throws -> Data?
+    ) throws {
+        var outcomes: [Outcome] = []
+        var listings: [[String]] = []
+        for work in [ours, theirs] {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let url = try state.prepare(in: folder)
+            outcomes.append(Outcome(in: folder) { try work(url) })
+            listings.append(try listing(of: folder))
+        }
+        #expect(outcomes[0] == outcomes[1])
+        #expect(listings[0] == listings[1])
+    }
+
+    @Test(arguments: State.allCases)
+    func `reading gives what Foundation gives`(_ state: State) throws {
+        try Self.same(state, ours: { try Files.read(at: $0) }, theirs: { try Data(contentsOf: $0) })
+    }
+
+    // A link is left out: Foundation gives the file that replaces it the link's own mode, open to everybody on Linux.
+    @Test(arguments: State.allCases.filter { $0 != .link && $0 != .dangling })
+    func `writing leaves what Foundation leaves`(_ state: State) throws {
+        try Self.same(
+            state,
+            ours: { url in
+                try Files.write(Self.data, to: url)
+                return nil
+            },
+            theirs: { url in
+                try Self.data.write(to: url, options: .atomic)
+                return nil
+            }
+        )
+    }
+
+    @Test(arguments: State.allCases, [true, false])
+    func `creating a folder leaves what Foundation leaves`(_ state: State, _ intermediates: Bool) throws {
+        try Self.same(
+            state,
+            ours: { url in
+                try Files.create(folder: url, intermediates: intermediates)
+                return nil
+            },
+            theirs: { url in
+                try FileManager.default.createDirectory(at: url, withIntermediateDirectories: intermediates)
+                return nil
+            }
+        )
+    }
+
+    @Test(arguments: State.allCases)
+    func `a file is there where Foundation sees one`(_ state: State) throws {
+        try Self.same(
+            state,
+            ours: { Data("\(Files.exists(at: $0))".utf8) },
+            theirs: { Data("\(FileManager.default.fileExists(atPath: $0.path))".utf8) }
+        )
+    }
+
+    @Test(arguments: [State.empty, .plain, .folder, .link, .dangling, .hard])
+    func `the date of a file is the one Foundation gives`(_ state: State) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try state.prepare(in: folder)
+        let theirs = try #require(try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date)
+        #expect(abs(try Files.modification(at: url).timeIntervalSince(theirs)) < 0.000_01)
+    }
+}
