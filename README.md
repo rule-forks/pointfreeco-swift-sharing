@@ -53,7 +53,7 @@ No rule.codes package depends on this one.
 
 - test `SharingTests.SharedTests.Persistence.lockingOrderWithDependencies()`: two tasks run in it. One reads a dependency whose default takes half a second to make and then adds one to a shared value; the other reads that shared value meanwhile and expects the addition. Point-Free's dependency library holds one lock while it makes any default, so the second task waits for the first. The fork [pointfreeco-swift-dependencies](https://github.com/rule-forks/pointfreeco-swift-dependencies) holds no lock while it makes a default, so the second task goes on at once and reads the value before the addition. With the lock, a default that waits for a thread that itself reads a dependency waits forever; without it, it does not.
 
-- input `a link in the place of the file` on macos: a save replaces a symbolic link at the file's path by a plain file, in both packages. Foundation gives that file the mode of the link itself, which its owner may execute; on Linux, where Foundation does the same, everybody may write it. Here it gets the mode of any new file.
+- input `a link in the place of the file` on macOS: a save replaces a symbolic link at the file's path by a plain file, in both packages. Foundation gives that file the mode of the link itself, which its owner may execute; on Linux, where Foundation does the same, everybody may write it. Here it gets the mode of any new file.
 
 `rule codes fork input` gives both packages the same plans of what stands at a path and what a program then does with a shared value kept there, made from a seed by `Tests/Same Input`, and finds this difference and no other. The key's first save writes the bytes to disk before the file takes its name, as Foundation does.
 
