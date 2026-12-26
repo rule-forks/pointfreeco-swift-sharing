@@ -21,7 +21,8 @@ import Sharing
                 let error = error as NSError
                 kind = error.code
                 cause = (error.userInfo[NSUnderlyingErrorKey] as? any Error).map { ($0 as NSError).code }
-                message = error.localizedDescription
+                // On macOS the message names the folder, which has another name in each run.
+                message = error.localizedDescription.replacingOccurrences(of: folder.lastPathComponent, with: "folder")
                 path = (error.userInfo[NSFilePathErrorKey] as? String)?.replacingOccurrences(of: folder.path, with: "")
             }
         }
@@ -96,7 +97,7 @@ import Sharing
             outcomes.append(Outcome(in: folder) { try work(url) })
             listings.append(try listing(of: folder))
         }
-        #expect(outcomes[0] == outcomes[1])
+        #expect(outcomes[0] == outcomes[1], "\(state): ours \(outcomes[0]), Foundation's \(outcomes[1])")
         #expect(listings[0] == listings[1])
     }
 
