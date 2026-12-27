@@ -29,7 +29,7 @@ extension Files {
                 case .handle(let error): error.code
                 case .platform(let error): error.code
                 }
-            throw CocoaError(reading: url, code: code.posix)
+            throw CocoaError(reading: url, code: code.number)
         }
     }
 
@@ -39,7 +39,7 @@ extension Files {
         do throws(File.System.Read.Full.Error) {
             return try File.System.Read.Full.bytes(at: path).withUnsafeBytes { unsafe Data($0) }
         } catch {
-            throw CocoaError(reading: url, code: error.code.posix)
+            throw CocoaError(reading: url, code: error.number)
         }
     }
 
@@ -56,7 +56,7 @@ extension Files {
                 case .parentVerificationFailed, .tempFileCreationFailed: true
                 default: false
                 }
-            throw CocoaError(writing: url, code: error.code?.posix, isFolder: isFolder)
+            throw CocoaError(writing: url, code: error.code?.number, isFolder: isFolder)
         }
     }
 
@@ -66,8 +66,7 @@ extension Files {
         do throws(File.System.Create.Directory.Error) {
             try File.System.Create.Directory.create(at: path, intermediates: intermediates ? .created : .required)
         } catch {
-            let code = error.code
-            throw CocoaError(writing: intermediates && code == .ENOTDIR ? nearest(to: url) : url, code: code.posix)
+            throw CocoaError(writing: intermediates && error.isThroughFile ? nearest(to: url) : url, code: error.number)
         }
     }
 
