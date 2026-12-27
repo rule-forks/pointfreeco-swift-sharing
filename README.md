@@ -63,7 +63,7 @@ No rule.codes package depends on this one.
 
 ## What is kept from pointfreeco/swift-sharing
 
-Each part goes once a package of rule.codes gives what it gives. Until then it is Point-Free's file, unchanged, but for `FileStorageKey.swift`, whose doc comments are gone and whose layout is rule.codes'. rule.codes' own package for a shared value is [shared](https://github.com/rule-codes/shared).
+Each part goes once a package of rule.codes gives what it gives. Until then it is Point-Free's file, unchanged, but for `FileStorageKey.swift`, whose doc comments are gone and whose layout is rule.codes', and for the references in `Internal`, which stand one type to a file in rule.codes' layout. Two things in them work outside Apple's platforms as they do on them: a change reads the value it is changing, and observers hear of it at once on the main queue. rule.codes' own package for a shared value is [shared](https://github.com/rule-codes/shared).
 
 - `Sources/Sharing/Shared.swift`: the property wrapper `Shared`, whose value need not be `Sendable`, as rule.codes' shared asks.
 - `Sources/Sharing/SharedReader.swift`: the property wrapper `SharedReader`, for the same reason.
@@ -76,7 +76,12 @@ Each part goes once a package of rule.codes gives what it gives. Until then it i
 - `Sources/Sharing/SharedKeys/InMemoryKey.swift`: values held in memory by name. The table is a dictionary under rule.codes' lock; what is left of Point-Free's is the shape of a key.
 - `Sources/Sharing/SharedKeys/AppStorageKey.swift`: values in the `UserDefaults` instance that the caller hands over, read as `UserDefaults` casts them, with a change read on the next line. rule.codes' [preference](https://github.com/rule-codes/preference) opens a suite by its name, stores each value in a form of its own and tells of a change through an asynchronous stream.
 - `Sources/Sharing/SharedKeys/FileStorageKey.swift`: values in a file, saved at once and then at most once a second. Its files are read, written and looked at by rule.codes' file-system, with the errors Foundation gives (`Internal/Files.swift`). The rest stays: the replaceable storage and its dispatch work items show in the interface, and it tells of a write, a move and a delete apart, on the main queue.
-- `Sources/Sharing/Internal/Reference.swift`: the reference that holds a value and tells observers. It tells them on the main queue, saves on each change, holds values that are not `Sendable`, and on Apple's platforms lets a change read the value it is changing. rule.codes' shared tells them on the thread of the change, joins saves, asks for `Sendable` values, and hangs on such a read.
+- `Sources/Sharing/Internal/Reference.swift`: the two protocols of a reference that holds a value and tells observers, over which the types below stand. Point-Free's one file is split by type, one file each.
+- `Sources/Sharing/Internal/_BoxReference.swift`: the reference of a shared value that no key saves. It tells observers on the main queue, holds values that are not `Sendable`, and on Apple's platforms lets a change read the value it is changing. rule.codes' shared tells them on the thread of the change, asks for `Sendable` values, and hangs on such a read.
+- `Sources/Sharing/Internal/_PersistentReference.swift`: the reference of a value that a key loads and saves, for the same reasons; it also saves on each change, where rule.codes' shared joins saves.
+- `Sources/Sharing/Internal/_AppendKeyPathReference.swift`: the reference to one member of a shared value.
+- `Sources/Sharing/Internal/_ReadClosureReference.swift`: the reference that reads through a closure.
+- `Sources/Sharing/Internal/_OptionalReference.swift`: the reference that unwraps an optional shared value.
 - `Sources/Sharing/Internal/PersistentReferences.swift`: the table of references by key, over Point-Free's references.
 - `Sources/Sharing/Internal/PassthroughRelay.swift`: the relay that tells Combine subscribers of a change, used by those references.
 - `Sources/Sharing/Internal/SharedChangeTracker.swift`: the tracking of changes for assertions in tests, over those references.
