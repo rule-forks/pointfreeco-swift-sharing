@@ -41,11 +41,24 @@ internal import Foundation
                 case DWORD(ERROR_FILE_EXISTS), DWORD(ERROR_ALREADY_EXISTS): .fileWriteFileExists
                 default: .fileWriteUnknown
                 }
-            self.init(kind, at: url, cause: Self.cause(code), isFolder: isFolder)
+            let cause = isFolder ? Self.posixCause(code) : Self.cause(code)
+            self.init(kind, at: url, cause: cause, isFolder: isFolder)
         }
 
         private static func cause(_ code: DWORD?) -> (any Swift.Error)? {
             code.map { Win32Error(code: $0) }
+        }
+
+        private static func posixCause(_ code: DWORD?) -> (any Swift.Error)? {
+            switch code ?? 0 {
+            case DWORD(ERROR_FILE_NOT_FOUND), DWORD(ERROR_PATH_NOT_FOUND), DWORD(ERROR_INVALID_DRIVE):
+                POSIXError(.ENOENT)
+
+            case DWORD(ERROR_ACCESS_DENIED), DWORD(ERROR_INVALID_ACCESS), DWORD(ERROR_SHARING_VIOLATION):
+                POSIXError(.EACCES)
+
+            default: Self.cause(code)
+            }
         }
     }
 #else
