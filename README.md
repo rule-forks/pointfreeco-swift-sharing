@@ -1,8 +1,8 @@
 # pointfreeco-swift-sharing
 
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
+A fork of [pointfreeco/swift-sharing](https://github.com/pointfreeco/swift-sharing) 2.10.1: its API over rule.codes' packages. Not affiliated with pointfreeco.
 
-A fork of `pointfreeco/swift-sharing`. Not affiliated with `pointfreeco`.
+The original is the work of pointfreeco, under the MIT licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-MIT`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
 The API of Point-Free's [swift-sharing](https://github.com/pointfreeco/swift-sharing) 2.10.1, over the forks of the Point-Free packages it takes and rule.codes' [lock](https://github.com/rule-codes/lock) and [file-system](https://github.com/rule-codes/file-system).
 
@@ -95,6 +95,11 @@ Each part goes once a package of rule.codes gives what it gives. Until then it i
 - `Sources/Sharing/PrivacyInfo.xcprivacy`: the privacy manifest that states the use of `UserDefaults`.
 - `Sources/VersionMarkerModules`: two empty modules that mark the versions of the interface.
 
+## Notice
+
+The parts named above as kept, and the tests in `Tests/SharingTests`, are Point-Free's, under the MIT licence in `LICENSE-MIT`. Each file that comes from the upstream keeps its header.
+
 ## License
 
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The parts named above as kept, and the tests in `Tests/SharingTests`, are Point-Free's, under the MIT licence in `LICENSE-MIT`. Each file that comes from the upstream keeps its header.
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the MIT licence (`LICENSE-MIT`).
