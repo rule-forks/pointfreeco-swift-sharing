@@ -23,13 +23,18 @@ import Sharing
                 cause = (error.userInfo[NSUnderlyingErrorKey] as? any Error).map { ($0 as NSError).code }
                 // On macOS the message names the folder, which has another name in each run.
                 message = error.localizedDescription.replacingOccurrences(of: folder.lastPathComponent, with: "folder")
-                path = (error.userInfo[NSFilePathErrorKey] as? String)?.replacingOccurrences(of: folder.path, with: "")
+                // The long name is shortened so that a difference stays readable in a log.
+                path = (error.userInfo[NSFilePathErrorKey] as? String)?
+                    .replacingOccurrences(of: folder.path, with: "")
+                    .replacingOccurrences(of: State.longName, with: "long")
             }
         }
     }
 
     // What stands at the path before the call: each entry makes it in a folder of its own.
     enum State: CaseIterable {
+        static let longName = String(repeating: "n", count: 300)
+
         case missing, empty, plain, folder, link, dangling, hard, executable, closed, below, deep, orphan, long
 
         func prepare(in folder: URL) throws -> URL {
@@ -66,7 +71,7 @@ import Sharing
                 return target.appendingPathComponent("a").appendingPathComponent("b")
 
             case .orphan: return folder.appendingPathComponent("absent").appendingPathComponent("file")
-            case .long: return folder.appendingPathComponent(String(repeating: "n", count: 300))
+            case .long: return folder.appendingPathComponent(Self.longName)
             }
             return target
         }
@@ -129,18 +134,35 @@ import Sharing
         )
     }
 
+    // What the two failures below give. Windows denies a write over a folder, and its underlying error is a system code.
+    #if os(Windows)
+        static let overFolder = (kind: CocoaError.Code.fileWriteNoPermission, cause: "Win32Error(code: 5)")
+        static let overLink = "Win32Error(code: 183)"
+
+        typealias Cause = String
+
+        static func cause(of error: any Error) -> Cause? { "\(error)" }
+    #else
+        static let overFolder = (kind: CocoaError.Code.fileWriteUnknown, cause: POSIXErrorCode.EISDIR)
+        static let overLink = POSIXErrorCode.EEXIST
+
+        typealias Cause = POSIXErrorCode
+
+        static func cause(of error: any Error) -> Cause? { (error as? POSIXError)?.code }
+    #endif
+
     @Test func `writing over a folder says that it is one`() throws {
-        try Self.fails(.folder, with: .fileWriteUnknown, .EISDIR) { try Files.write(Self.data, to: $0) }
+        try Self.fails(.folder, with: Self.overFolder.kind, Self.overFolder.cause) { try Files.write(Self.data, to: $0) }
     }
 
     @Test func `creating a folder over a link to nothing says that something is there`() throws {
-        try Self.fails(.dangling, with: .fileWriteFileExists, .EEXIST) { try Files.create(folder: $0, intermediates: true) }
+        try Self.fails(.dangling, with: .fileWriteFileExists, Self.overLink) { try Files.create(folder: $0, intermediates: true) }
     }
 
     static func fails(
         _ state: State,
         with kind: CocoaError.Code,
-        _ cause: POSIXErrorCode,
+        _ cause: Cause,
         _ work: (URL) throws -> Void
     ) throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -150,7 +172,8 @@ import Sharing
         let before = try listing(of: folder)
         let error = #expect(throws: CocoaError.self) { try work(url) }
         #expect(error?.code == kind)
-        #expect((error?.userInfo[NSUnderlyingErrorKey] as? POSIXError)?.code == cause)
+        let underlying = error?.userInfo[NSUnderlyingErrorKey] as? any Error
+        #expect(underlying.flatMap(Self.cause) == cause)
         #expect(try listing(of: folder) == before)
     }
 

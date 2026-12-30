@@ -45,7 +45,7 @@ internal import Foundation
         }
 
         private static func cause(_ code: DWORD?) -> (any Swift.Error)? {
-            code.map { NSError(domain: "NSWin32ErrorDomain", code: Int($0)) }
+            code.map { Win32Error(code: $0) }
         }
     }
 #else

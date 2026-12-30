@@ -21,11 +21,15 @@ internal import Kernel
         }
 
         var isThroughFile: Bool { self == .mkdir(.notDirectory) }
+
+        var numberThroughFile: DWORD? { DWORD(ERROR_ALREADY_EXISTS) }
     }
 #else
     extension File.System.Create.Directory.Error {
         var number: Int32? { code.number }
 
         var isThroughFile: Bool { code == .ENOTDIR }
+
+        var numberThroughFile: Int32? { number }
     }
 #endif

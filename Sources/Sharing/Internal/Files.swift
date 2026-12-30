@@ -66,7 +66,8 @@ extension Files {
         do throws(File.System.Create.Directory.Error) {
             try File.System.Create.Directory.create(at: path, intermediates: intermediates ? .created : .required)
         } catch {
-            throw CocoaError(writing: intermediates && error.isThroughFile ? nearest(to: url) : url, code: error.number)
+            guard intermediates && error.isThroughFile else { throw CocoaError(writing: url, code: error.number) }
+            throw CocoaError(writing: nearest(to: url), code: error.numberThroughFile)
         }
     }
 
@@ -77,7 +78,7 @@ extension Files {
             below = above
             above.deleteLastPathComponent()
         }
-        #if canImport(Darwin)
+        #if canImport(Darwin) || os(Windows)
             return URL(fileURLWithPath: above.path, isDirectory: false)
         #else
             return URL(fileURLWithPath: below.path, isDirectory: false)
